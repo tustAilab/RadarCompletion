@@ -207,7 +207,7 @@ class FeatureFusionBlock(nn.Module):
             output = self.skip_add.add(output, res)
 
         if self.args.conf_prop:
-            confidence = self.confUnit_depth(output) # [b,1,h,w]，sigmoid激活
+            confidence = self.confUnit_depth(output)
 
         output = self.resConfUnit2(output)
 
@@ -215,7 +215,7 @@ class FeatureFusionBlock(nn.Module):
             res = self.resConfUnit_depth(dep)
             # output = self.skip_add.add(output, res)
 
-            tar = res.flatten(2).transpose(1, 2) # 展平为序列形式，[b,h*w,c]
+            tar = res.flatten(2).transpose(1, 2)
             src = output.flatten(2).transpose(1, 2)
             tar, src = (tar - self.args.min_depth) / self.args.max_depth, (src - self.args.min_depth) / self.args.max_depth
 

@@ -62,7 +62,7 @@ class NUSCENE(BaseDataset):
             args.patch_height, args.patch_width, [0, -1, 1], len([0, 1, 2, 3]),
             is_train=False, not_do_color_aug=True,
             not_do_flip=True, do_crop=False,
-            crop_bound=True, seg_mask='color', #@@ crop_bound=[0.0, 1.0]
+            crop_bound=True, seg_mask='color',
             boxify=False, MIN_OBJECT_AREA=20,
             use_radar=False, use_lidar=True,
             prob_to_mask_objects=0.0,

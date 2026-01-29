@@ -1,5 +1,4 @@
 import numpy as np
-import cv2
 
 def sample_lidar_lines(
     depth_map: np.ndarray, intrinsics: np.ndarray, keep_ratio: float = 1.0) -> np.ndarray:

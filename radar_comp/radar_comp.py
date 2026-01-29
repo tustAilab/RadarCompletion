@@ -58,36 +58,36 @@ class Fundamental(SubModule):
         h, w = x.shape[-2:]
         patch_h, patch_w = math.ceil(h/14), math.ceil(w/14)
         img = resize(x, size=(patch_h*14, patch_w*14), mode='bilinear')
-        img_features = self.backbone.get_intermediate_layers(img, self.intermediate_layer_idx[self.encoder], return_class_token=True) # 图像编码器
-        disp, img_features = self.decode_head(img_features, patch_h, patch_w) # 相对深度解码头，depth：[b,1,h,w]
-        disp = resize(disp, size=(h, w), mode='bilinear') # 尺寸对齐
+        img_features = self.backbone.get_intermediate_layers(img, self.intermediate_layer_idx[self.encoder], return_class_token=True)
+        disp, img_features = self.decode_head(img_features, patch_h, patch_w)
+        disp = resize(disp, size=(h, w), mode='bilinear')
 
-        return disp, img_features # 返回相对视差[b,1,h,w]，多尺度特征[[b,256,h/14*4,w/14*4],[b,512,h/14*2,w/14*2],[b,1024,h/14,w/14],[b,1024,h/14/2,w/14/2]]
+        return disp, img_features
 
-# 最小二乘拟合
+
 class LeastSquaresFit(SubModule):
     def __init__(self, args, mode):
         super(LeastSquaresFit, self).__init__()
         self.args = args
         self.mode = mode
 
-    # 线性回归+约束条件
+
     def linear_optim(self, rel, X, Y, p0, p1): # y=ax+b, (x0,y0), y0>0
         # X, Y = X.cpu().numpy(), Y.cpu().numpy()
-        Y = torch.cat((Y, torch.tensor([p0[1]]).to(Y))).cpu().numpy() # 增加映射边界
+        Y = torch.cat((Y, torch.tensor([p0[1]]).to(Y))).cpu().numpy()
         X = torch.cat((X, torch.tensor([p0[0]]).to(X))).cpu().numpy()
 
-        def objective(params, x, y): # 目标函数
+        def objective(params, x, y):
             a, b = params
             return np.sum((a * x + b - y) ** 2 + ((y - b) / a - x) ** 2)
 
-        def constraint(params, x0, y0): # 约束条件
+        def constraint(params, x0, y0):
             a, b = params
             return a * x0 + b - y0
 
-        initial_params = np.array([0.2, 1.0]) # 初始参数
-        bounds = [(0, 10), (0, 10)] # 参数范围
-        cons = {'type': 'ineq', 'fun': lambda params: constraint(params, p0[0], p0[1])} # 约束条件
+        initial_params = np.array([0.2, 1.0])
+        bounds = [(0, 10), (0, 10)]
+        cons = {'type': 'ineq', 'fun': lambda params: constraint(params, p0[0], p0[1])}
         try:
             result = minimize(objective, initial_params, args=(X, Y), method='trust-constr', constraints=cons, bounds=bounds)
         except Exception as e:
@@ -99,31 +99,31 @@ class LeastSquaresFit(SubModule):
         return out, S, True
 
     def forward(self, rel, sp):
-        depth = rel.detach().clone() # 相对深度，[b,1,h,w]
-        for i in range(depth.shape[0]): # 在batch维度单独处理张量
-            mask = (depth[i] < 255) # 天空先验区域掩码，[1,h,w]
-            dep_, sp_ = depth[i], sp[i] # 相对深度，稀疏深度，[1,h,w]
-            idx_nnz = torch.nonzero(sp_.view(-1) > 1e-5, as_tuple=False) # 稀疏深度展平为1维，取有效深度的索引，[n]
-            A, B = dep_.view(-1)[idx_nnz].squeeze(-1), sp_.view(-1)[idx_nnz].squeeze(-1) # 有效相对深度，有效稀疏深度，[n]
-            num_dep = A.shape[0] # 有效深度数量，n
-            if num_dep < 16: # 数量太小，跳过初始深度计算
+        depth = rel.detach().clone()
+        for i in range(depth.shape[0]):
+            mask = (depth[i] < 255)
+            dep_, sp_ = depth[i], sp[i]
+            idx_nnz = torch.nonzero(sp_.view(-1) > 1e-5, as_tuple=False)
+            A, B = dep_.view(-1)[idx_nnz].squeeze(-1), sp_.view(-1)[idx_nnz].squeeze(-1)
+            num_dep = A.shape[0]
+            if num_dep < 16:
                 continue
 
-            if self.mode == 'optimize': # 使用scipy库的最小二乘法
+            if self.mode == 'optimize':
                 max_a, max_b = A.max().item(), B.max().item()
-                A, B, dep_ = A / max_a, B / max_b, dep_ / max_a # 相对深度，稀疏深度，缩放到[0,1]，[n]
-                p0, p1 = (A.min().item(), self.args.min_depth / max_b), (A.max().item(), self.args.max_depth / max_b) # 深度映射的边界点
+                A, B, dep_ = A / max_a, B / max_b, dep_ / max_a
+                p0, p1 = (A.min().item(), self.args.min_depth / max_b), (A.max().item(), self.args.max_depth / max_b)
                 result, _, success = self.linear_optim(dep_, A, B, p0, p1)
                 if success: depth[i] = result * max_b
 
-            elif self.mode == 'linalg': # 使用torch.linalg的最小二乘法
+            elif self.mode == 'linalg':
                 A, B = A.unsqueeze(1), B.unsqueeze(1) # [n,1]，[n,1]
-                A = torch.cat((A, torch.ones(num_dep, 1).to(A)), dim=1) # 相对深度增加同尺寸的全1张量，[n,2]
-                X = torch.linalg.lstsq(A, B).solution.to(depth) # 报错：RuntimeError: cusolver error: CUSOLVER_STATUS_INTERNAL_ERROR, when calling `cusolverDnCreate(handle)`
-                # X = torch.linalg.lstsq(A.cpu(), B.cpu()).solution.to(depth) # @@在cpu上计算最小二乘解，满足(||AX-B||F)^2，输出[2]=[w,b]，w是系数值，b是偏置值
-                depth[i] = depth[i] * X[0] + X[1] # 初始深度=w*相对深度+b，[b,1,h,w]
+                A = torch.cat((A, torch.ones(num_dep, 1).to(A)), dim=1)
+                X = torch.linalg.lstsq(A, B).solution.to(depth)
+                # X = torch.linalg.lstsq(A.cpu(), B.cpu()).solution.to(depth)
+                depth[i] = depth[i] * X[0] + X[1]
 
-            if depth[i].max() < self.args.max_depth: # 处理天空先验区域
+            if depth[i].max() < self.args.max_depth:
                 depth[i] = mask * depth[i] + torch.logical_not(mask) * self.args.max_depth
 
         return depth
@@ -192,7 +192,7 @@ class StoDepth_BasicBlock(SubModule):
         return out
 
 # https://ieeexplore.ieee.org/abstract/document/10947624/
-# 尺度适应注意力，大尺度空间，小尺度通道
+
 class ScaleAdaAtten(SubModule):
     def __init__(self, input_planes, pooling='gap'):
         super(ScaleAdaAtten, self).__init__()
@@ -266,7 +266,7 @@ class HybridEncoder(SubModule):
         in_channels = bc * 2
         self.out_channels = [in_channels * i for i in [1, 2, 4, 8, 8, 8]] # 1、1、1/2、1/4、1/8、1/16
 
-        prob_0_L = (1, 0.5) #@@ self.args.prob
+        prob_0_L = (1, 0.5)
         self.multFlag = multFlag
         self.prob_now = prob_0_L[0]
         self.prob_delta = prob_0_L[0] - prob_0_L[1]
@@ -431,7 +431,7 @@ class PostProcessDeconv(SubModule):
     def __init__(self, args, kernel_size):
         super(PostProcessDeconv, self).__init__()
         self.args = args
-        self.dkn_residual = True #@@ args.dkn_residual
+        self.dkn_residual = True
 
         self.w = nn.Parameter(torch.ones((1, 1, kernel_size, kernel_size)))
         self.b = nn.Parameter(torch.zeros(1))
@@ -465,19 +465,19 @@ class RadarComp(SubModule):
         self.args = args
         self.depth_norm = False
         self.dep_max = self.args.max_depth
-        bc = 16 #@@ args.bc # 4-s, 8-b, 16-l
+        bc = 16 # 4-s, 8-b, 16-l
 
         self.args.conf_prop = True
         self.args.init_scailing = True
         self.args.preserve_input = True
 
-        # 图像编/解码器
+
         self.encoder = 'vitl' # 'vits' or 'vitb' or 'vitl'
         assert self.encoder in ['vits', 'vitb', 'vitl']
         self.fundamental = Fundamental(self.args, self.encoder, pretrained=True)
         # img_channels = self.fundamental.out_channels # 1/4、1/8、1/16、1/32
 
-        # 微调基础模型
+
         if self.args.efficient_tuning == 'bias':
             print("Bias Tuning !!!")
             for name, param in self.fundamental.backbone.named_parameters():
@@ -494,14 +494,14 @@ class RadarComp(SubModule):
             for name, param in self.fundamental.decode_head.named_parameters():
                 param.requires_grad = False
 
-        # 最小二乘拟合
+
         self.lsf = LeastSquaresFit(self.args, 'linalg')
 
-        # 混合编码器
+
         self.hy_encoder = HybridEncoder(self.args, bc)
         hy_channels = self.hy_encoder.out_channels # 1、1、1/2、1/4、1/8、1/16
 
-        # 解码器
+
         self.layerd = nn.ModuleList([
             convt_bn_relu(hy_channels[5], hy_channels[4], kernel=3, stride=2, padding=1, output_padding=1),
             convt_bn_relu(hy_channels[4], hy_channels[3], kernel=3, stride=2, padding=1, output_padding=1),
@@ -509,7 +509,7 @@ class RadarComp(SubModule):
             convt_bn_relu(hy_channels[2], hy_channels[1], kernel=3, stride=2, padding=1, output_padding=1)
         ])
 
-        # 目标相关更新
+
         self.proj = nn.ModuleList([
             nn.Sequential(
                 conv_bn_relu(hy_channels[4], hy_channels[3], kernel=3, stride=1, padding=1),
@@ -531,7 +531,7 @@ class RadarComp(SubModule):
 
         self.post_process = PostProcessDeconv(args, kernel_size=3)
 
-        # 全局仿射变换细化
+
         self.gat_refine = GATFusion(gat_dim=32)
 
         # self.weight_init()
@@ -544,28 +544,28 @@ class RadarComp(SubModule):
         mask = torch.sum(sp > 0.0, dim=1, keepdim=True)
         mask = (mask > 0.0).type_as(sp)
 
-        # 图像编/解码器
-        disp = self.fundamental(img)[0] # [b,1,h,w]，[[b,256,h/14*4,w/14*4],[b,512,h/14*2,w/14*2],[b,1024,h/14,w/14],[b,1024,h/14/2,w/14/2]]
-        rel = torch.clamp(1/disp, min=1e-3, max=1e3) # 深度域(B*f=1)，相对深度截断，避免最小二乘时出现nan
 
-        # 检查稀疏深度
-        if sp.sum()==0.: # 稀疏深度中不存在可用值，直接输出相对深度
-            pred = torch.clamp(rel, min=self.args.min_depth, max=self.args.max_depth) # 深度截断，[b,1,h,w]
+        disp = self.fundamental(img)[0] # [b,1,h,w]，[[b,256,h/14*4,w/14*4],[b,512,h/14*2,w/14*2],[b,1024,h/14,w/14],[b,1024,h/14/2,w/14/2]]
+        rel = torch.clamp(1/disp, min=1e-3, max=1e3)
+
+
+        if sp.sum()==0.:
+            pred = torch.clamp(rel, min=self.args.min_depth, max=self.args.max_depth)
             return {'pred': pred, 'pred_init': pred, 'rel': disp, 'pred_inter': None, 'guidance': None, 'confidence': None}
 
-        # 最小二乘拟合
+
         with torch.no_grad():
             rel = self.lsf(rel, sp) if self.args.init_scailing else rel # [b,1,h,w]
-            rel = torch.clamp(rel, min=self.args.min_depth, max=self.args.max_depth) # 深度截断
+            rel = torch.clamp(rel, min=self.args.min_depth, max=self.args.max_depth)
 
         if self.depth_norm:
             sp = sp/(self.dep_max+1e-6)
             rel = rel/(self.dep_max+1e-6)
 
-        # 混合编码器
+
         c_sp_dyns = self.hy_encoder(img, sp) # [[b,32,h,w],[b,64,h,w],[b,128,h/2,w/2],[b,256,h/4,w/4],[b,256,h/8,w/8],[b,256,h/16,w/16]]
 
-        # 解码器
+
         dc_sp_dyns = []
         c_sp = c_sp_dyns[-1] # [b,1024,h/16,w/16]
         for s, c_sp_dyn in enumerate(c_sp_dyns[1:5][::-1]): # resolution:1/8,1/4,1/2,1
@@ -573,7 +573,7 @@ class RadarComp(SubModule):
             c_sp = dc + c_sp_dyn
             dc_sp_dyns.append(c_sp)
 
-        # 深度超分更新
+
         sp_projs = [] # resolution:1/8,1/4,1/2,1
         for k in [8, 4, 2]:
             sp_projs.append(F.max_pool2d(sp, kernel_size=k, stride=k, padding=0))
@@ -589,11 +589,11 @@ class RadarComp(SubModule):
 
             output = resize(output, c_proj) # up-scale
 
-            # 深度先验融合
-            if s == 0: # 全局融合
+
+            if s == 0:
                 output = self.gat_refine(output, resize(rel, output))
 
-            # 可变形空间传播
+
             weight, offset = self.weight_offset[s](output, c_proj) # c=9, c=18
 
             if self.args.preserve_input:
@@ -610,7 +610,7 @@ class RadarComp(SubModule):
             if not self.training and self.args.preserve_input:
                 pred_inter[-1] = (1.0 - mask) * pred_inter[-1] + mask * sp
 
-        pred_inter = [torch.clamp(i, min=self.args.min_depth, max=self.args.max_depth) for i in pred_inter] # 深度截断
+        pred_inter = [torch.clamp(i, min=self.args.min_depth, max=self.args.max_depth) for i in pred_inter]
 
-        # 深度图[b,1,h,w]，初始深度[b,1,h,w]，相对深度[b,1,h,w]，空间传播列表[b,1,h,w]*(次数+1)，亲和力[k^2,h,w]，置信图[b,1,h,w]
+
         return {'pred': pred_inter[-1], 'pred_init': ip, 'rel': rel, 'pred_inter': pred_inter, 'guidance': None, 'confidence': None}

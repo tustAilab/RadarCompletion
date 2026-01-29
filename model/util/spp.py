@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-# 空间金字塔池化，用于稀疏预处理
+
 class SpatialPyramidPooling(nn.Module):
     def __init__(self, pool_type='max_pool', pool_sizes=[1, 2, 3, 4]):
         super(SpatialPyramidPooling, self).__init__()

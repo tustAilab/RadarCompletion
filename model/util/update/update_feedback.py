@@ -5,7 +5,7 @@ from torch.autograd import Variable
 
 from ..common import *
 
-# 卷积门控循环单元
+
 class ConvGRU(SubModule):
     def __init__(self, input_dim, hidden_dim, kernel_size=3, bias=True, num_layers=2):
         super(ConvGRU, self).__init__()
@@ -72,7 +72,7 @@ class GeometryAda(SubModule):
         return Variable(torch.zeros(b, hidden_dim, h, w)).to(input_tensor)
 
     def forward(self, depth, geom, h=None):
-        if h is not None: # 初始化
+        if h is not None:
             raise NotImplementedError()
         else:
             h = self._init_hidden(depth, self.hidden_dim)

@@ -61,7 +61,7 @@ def evaluate_all_metric(sample, output, t_valid=0.0001):
 
     return result
 
-# DC指标，使用gt计算
+
 def mae_eval(sample, output, t_valid=1e-3):
     with torch.no_grad():
         pred = output.detach()
@@ -80,7 +80,7 @@ def mae_eval(sample, output, t_valid=1e-3):
 
     return mae
 
-# DC指标，使用gt计算
+
 def rmse_eval(sample, output, t_valid=1e-3):
     with torch.no_grad():
         pred = output.detach()
@@ -100,7 +100,7 @@ def rmse_eval(sample, output, t_valid=1e-3):
 
     return rmse
 
-# DC指标，使用gt计算
+
 def delta_1_eval(sample, output, t_valid=1e-3):
     with torch.no_grad():
         pred = output.detach()
@@ -119,7 +119,7 @@ def delta_1_eval(sample, output, t_valid=1e-3):
 
     return delta_125_1
 
-# MDE指标，使用相对深度计算
+
 def rmse_log_eval(sample, output, t_valid=1e-3):
     with torch.no_grad():
         pred = output.detach()
@@ -139,7 +139,7 @@ def rmse_log_eval(sample, output, t_valid=1e-3):
 
     return rmse_log
 
-# MDE指标，使用相对深度计算
+
 def log10_eval(sample, output, t_valid=1e-3):
     with torch.no_grad():
         pred = output.detach()
@@ -158,7 +158,7 @@ def log10_eval(sample, output, t_valid=1e-3):
 
     return log10
 
-# MDE指标，使用相对深度计算
+
 def silog_eval(sample, output, t_valid=1e-3):
     with torch.no_grad():
         pred = output.detach()
@@ -315,7 +315,7 @@ def eval_mask(depth_gt, args, garg_crop=False, eigen_crop=False):
         valid_mask = np.expand_dims(valid_mask, axis=(0,1))
         return torch.from_numpy(valid_mask)
 
-# 深度补全绝对指标+深度估计尺度无关指标
+
 def eval_metric3(sample, output, args):
     '''
     metrics characteristics
@@ -385,7 +385,7 @@ def eval_metric3(sample, output, args):
             d1 = torch.sum((diff_abs > 3.0) & (diff_abs / gt > 0.05))/(num_valid + 1e-8)
 
             error = {
-                'MAE': mae, # 等价于EPE
+                'MAE': mae,
                 'MSE': mse,
                 'RMSE': rmse,
                 'RMSElog': rmse_log,

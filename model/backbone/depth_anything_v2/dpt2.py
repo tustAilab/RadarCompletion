@@ -130,15 +130,15 @@ class DPTHead(nn.Module):
 
             out.append(x)
 
-        layer_1, layer_2, layer_3, layer_4 = out # (48, 96, 192, 384)通道(small)，(4, 2, 1, 1/2)/14尺寸
+        layer_1, layer_2, layer_3, layer_4 = out
 
-        # 调整到features通道，(4, 2, 1, 1/2)/14尺寸
+
         layer_1_rn = self.scratch.layer1_rn(layer_1)
         layer_2_rn = self.scratch.layer2_rn(layer_2)
         layer_3_rn = self.scratch.layer3_rn(layer_3)
         layer_4_rn = self.scratch.layer4_rn(layer_4)
 
-        # features通道，(8, 4, 2, 1)/14尺寸
+
         if not isinstance(prompt_depth, list):
             prompt_depth = [prompt_depth] * 4
         path_4 = self.scratch.refinenet4(layer_4_rn, size=layer_3_rn.shape[2:], prompt_depth=prompt_depth[0])
@@ -150,7 +150,7 @@ class DPTHead(nn.Module):
         out = F.interpolate(out, (int(patch_h * 14), int(patch_w * 14)), mode="bilinear", align_corners=True)
         out = self.scratch.output_conv2(out) # [b, 1, h, w]
 
-        return out, [layer_1, layer_2, layer_3, layer_4] # 相对深度，编码特征[(4, 2, 1, 1/2)/14尺寸，out_channels通道]
+        return out, [layer_1, layer_2, layer_3, layer_4]
 
 
 class DepthAnythingV2(nn.Module):
@@ -330,15 +330,15 @@ class FeatDPTHead(nn.Module):
 
             out.append(x)
 
-        layer_1, layer_2, layer_3, layer_4 = out # (48, 96, 192, 384)通道(small)，(4, 2, 1, 1/2)/14尺寸
+        layer_1, layer_2, layer_3, layer_4 = out
 
-        # 调整到features通道，(4, 2, 1, 1/2)/14尺寸
+
         layer_1_rn = self.scratch.layer1_rn(layer_1)
         layer_2_rn = self.scratch.layer2_rn(layer_2)
         layer_3_rn = self.scratch.layer3_rn(layer_3)
         layer_4_rn = self.scratch.layer4_rn(layer_4)
 
-        # features通道，(8, 4, 2, 1)/14尺寸
+
         path_4 = self.scratch.refinenet4(layer_4_rn, size=layer_3_rn.shape[2:], prompt_depth=prompt_depth)
         path_3 = self.scratch.refinenet3(path_4, layer_3_rn, size=layer_2_rn.shape[2:], prompt_depth=prompt_depth)
         path_2 = self.scratch.refinenet2(path_3, layer_2_rn, size=layer_1_rn.shape[2:], prompt_depth=prompt_depth)
@@ -348,4 +348,4 @@ class FeatDPTHead(nn.Module):
         path_0 = F.interpolate(path_1, (int(patch_h * 14), int(patch_w * 14)), mode="bilinear", align_corners=True)
         path_0 = self.scratch.output_conv2(path_0) # [b, features/4, h, w]
 
-        return [path_3, path_2, path_1, path_0] # 解码特征[(2, 4, 8, 14)/14尺寸，out_channels通道]
+        return [path_3, path_2, path_1, path_0]

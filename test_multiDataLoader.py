@@ -83,19 +83,10 @@ def main():
     elif args.data_name == 'WaterScenes':
         from data.waterscenes import WaterScenes
         args.max_depth = 255.0
-        target_vals = [30, 50, 70] # 输入随机采样率
+        target_vals = [30, 50, 70]
         val_datasets = [WaterScenes(args, 'test', num_sample_test=v) for v in target_vals]
         num_sparse_dep = args.num_sample
         print('Dataset is WaterScenes')
-
-    elif args.data_name == 'USVInland':
-        from data.usvinland import USVInland
-        args.patch_height, args.patch_width = 320, 640
-        args.max_depth = 192.0 # max_disp
-        target_vals = [10] # 1, 5, 10
-        val_datasets = [USVInland(args, 'test', num_sample_test=v, list_filename='./data/data_split/usvinland_val_'+str(args.kfold)+'.txt') for v in target_vals]
-        num_sparse_dep = args.lidar_lines
-        print('Dataset is USVInland')
 
     else:
         print("Please Choice Dataset !!")
@@ -245,7 +236,7 @@ def test(test_loader, model, args, visual, target_sample):
 
     with torch.no_grad():
         for i, sample in enumerate(test_loader):
-            if args.visualization and i >= 20: break #@@
+            if args.visualization and i >= 20: break
 
             fn = sample['fn'][0] if 'fn' in sample else i
 
@@ -258,7 +249,7 @@ def test(test_loader, model, args, visual, target_sample):
             }
 
             if 'gt' in sample:
-                # if args.data_name == 'KITTIDC': #@@
+                # if args.data_name == 'KITTIDC':
                 if output['rel'] is not None: sample['fit'] = output['rel'].clone()
 
                 if target_sample==0:

@@ -87,7 +87,7 @@ class visualize():
         else: xs = x
 
         for i, x in enumerate(xs):
-            # # 输入点云覆盖
+            #
             # if not type in ['sparse', 'gt', 'inter']:
             #     assert self.dep is not None
             #     mask = self.dep != 0
@@ -99,24 +99,24 @@ class visualize():
 
             x_2 = x[0][0].numpy()
 
-            # # @@保存实际距离的npz点云数据
+            #
             # if type == 'pred':
             #     path_save_npz = '{}/npz/{}.npz'.format(path_to_save, idx)
             #     os.makedirs(os.path.dirname(path_save_npz), exist_ok=True)
             #     np.savez_compressed(path_save_npz, x_2)
 
             if self.args.data_name == 'USVInland':
-                x_2 = x_2 / 50. * 255. # 用于保存USVInland的拟合和稀疏匹配结果
+                x_2 = x_2 / 50. * 255.
 
             if save_grey:
-                x_2 = Image.fromarray(x_2.astype(np.uint8)) # 用于保存灰度图
-            else: # 类似depth_anything_v2的伪彩色图像
+                x_2 = Image.fromarray(x_2.astype(np.uint8))
+            else:
                 if self.args.data_name == 'USVInland':
                     self.cm = cm.get_cmap('plasma')
-                    x_2 = np.clip(x_2 * 5.0, 0, 255) # 缩放+截断
+                    x_2 = np.clip(x_2 * 5.0, 0, 255)
                 else:
                     self.cm = cm.get_cmap('Spectral_r')
-                    x_2 = (x_2 - x_2.min()) / (x_2.max() - x_2.min()) * 255.0 ## 缩放
+                    x_2 = (x_2 - x_2.min()) / (x_2.max() - x_2.min()) * 255.0 #
 
                 x_2 = x_2.astype(np.uint8)
                 x_2 = (self.cm(x_2)[:, :, :3] * 255).astype(np.uint8)
@@ -129,7 +129,7 @@ class visualize():
                 path_save = '{}/{}_{}_{}.png'.format(path_to_save, idx, type, i)
             else:
                 path_save = '{}/{}_{}.png'.format(path_to_save, idx, type)
-                # path_save = '{}/{}.png'.format(path_to_save, idx) # 无类型后缀
+                # path_save = '{}/{}.png'.format(path_to_save, idx)
 
             os.makedirs(os.path.dirname(path_save), exist_ok=True)
             x_2.save(path_save)

@@ -93,7 +93,7 @@ DIAMOND_KERNEL_13 = np.asarray(
         [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
     ], dtype=np.uint8)
 
-BOTTOM_GRADIENT_TARGET = 0.0   # 底部渐变的深度
+BOTTOM_GRADIENT_TARGET = 0.0
 
 def fill_in_fast(depth_map, max_depth=100.0, custom_kernel=DIAMOND_KERNEL_5,
                  extrapolate=False, btm_gradient=False, blur_type='bilateral'):
@@ -166,7 +166,7 @@ def fill_in_fast(depth_map, max_depth=100.0, custom_kernel=DIAMOND_KERNEL_5,
             m_diff = m_dilate2 - m_dilate1
             v = np.mean(depth_map[m_diff>0])
 
-            if btm_gradient and m[-1, :].any(): # 连底洞额外处理
+            if btm_gradient and m[-1, :].any():
                 rows = np.any(m, axis=1)
                 r_top = np.where(rows)[0][0]
                 r_bot = np.where(rows)[0][-1]

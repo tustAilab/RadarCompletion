@@ -312,7 +312,7 @@ from model.refine.modulated_deform_conv_func import ModulatedDeformConvFunction 
 class PostProcessDeconv(nn.Module):
     def __init__(self, kernel_size):
         super(PostProcessDeconv, self).__init__()
-        self.dkn_residual = True #@@ args.dkn_residual
+        self.dkn_residual = True
 
         self.w = nn.Parameter(torch.ones((1, 1, kernel_size, kernel_size)))
         self.b = nn.Parameter(torch.zeros(1))

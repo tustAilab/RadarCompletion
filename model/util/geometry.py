@@ -96,7 +96,7 @@ class ResidualBlock(nn.Module):
 
         return self.relu(x+y)
 
-# 局部二进制滤波
+
 class LBPEncoder(nn.Module):
     """
     Computes the modified Local Binary Patterns (LBP) of an image using custom neighbor offsets.
@@ -161,7 +161,7 @@ class LBPEncoder(nn.Module):
         return encoding
 
 
-# 局部二进制细化
+
 class LBPFusion(nn.Module):
     def __init__(self, lbp_dim=8, norm_fn='batch'):
         super(LBPFusion, self).__init__()
@@ -205,7 +205,7 @@ class LBPFusion(nn.Module):
         return F.relu(depth * (1 + modulation), inplace=True)
 
 
-# 全局仿射变换细化
+
 class GATFusion(nn.Module):
     def __init__(self, gat_dim=32):
         super(GATFusion, self).__init__()

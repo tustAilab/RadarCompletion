@@ -89,18 +89,10 @@ def main_worker(args):
         from data.waterscenes import WaterScenes as WaterScenes_dataset
         args.max_depth = 255.0
         train_dataset = WaterScenes_dataset(args, 'train')
-        # target_vals = [30, 50, 70] # 输入随机采样率
-        target_vals = [70] # 输入随机采样率
+        # target_vals = [30, 50, 70]
+        target_vals = [70]
         val_datasets = [WaterScenes_dataset(args, 'val', num_sample_test=v) for v in target_vals]
         print('Dataset is WaterScenes')
-
-    elif args.data_name == 'USVInland':
-        from data.usvinland import USVInland as USVInland_dataset
-        args.max_depth = 192.0 # max_disp
-        train_dataset = USVInland_dataset(args, 'train', list_filename='./data/data_split/usvinland_train_'+str(args.kfold)+'.txt')
-        target_vals = [1] # 1, 5, 10
-        val_datasets = [USVInland_dataset(args, 'val', num_sample_test=v, list_filename='./data/data_split/usvinland_val_'+str(args.kfold)+'.txt') for v in target_vals]
-        print('Dataset is USVInland')
 
     else:
         print("Please Choice Dataset !!")
@@ -150,7 +142,7 @@ def main_worker(args):
     trainable = filter(lambda x: x.requires_grad, model.parameters())
     optimizer = torch.optim.AdamW(trainable, args.lr, betas=args.betas, eps=args.epsilon, weight_decay=args.weight_decay)
 
-    scaler = torch.amp.GradScaler('cuda') if args.amp else None # 混合精度加速
+    scaler = torch.amp.GradScaler('cuda') if args.amp else None
 
     calculator = LRFactor(args)
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, calculator.get_factor, verbose=False)
@@ -210,12 +202,12 @@ def main_worker(args):
         train_mae, train_rmse, train_delta_1 = train_dc_metrics
         train_rmse_log, train_log10, train_silog = train_mde_metrics
 
-        # DC指标，使用gt计算
+
         avg_mae = AverageMeter('avg_mae', ':6.3f')
         avg_rmse = AverageMeter('avg_rmse', ':6.3f')
         avg_delta_1 = AverageMeter('avg_delta_1', ':6.3f')
 
-        # MDE指标，使用相对深度计算
+
         avg_rmse_log = AverageMeter('avg_rmse_log', ':6.3f')
         avg_log10 = AverageMeter('avg_log10', ':6.3f')
         avg_silog = AverageMeter('avg_silog', ':6.3f')
@@ -256,12 +248,12 @@ def main_worker(args):
             writer.writerow({
                 'epoch': epoch,
                 'loss': train_loss,
-                'mae': train_mae.item(), # DC指标
-                'rmse': train_rmse.item(), # DC指标
-                'delta_125_1': train_delta_1.item(), # DC指标
-                'rmse_log': train_rmse_log.item(), # MDE指标
-                'log10': train_log10.item(), # MDE指标
-                'silog': train_silog.item() # MDE指标
+                'mae': train_mae.item(),
+                'rmse': train_rmse.item(),
+                'delta_125_1': train_delta_1.item(),
+                'rmse_log': train_rmse_log.item(),
+                'log10': train_log10.item(),
+                'silog': train_silog.item()
             })
 
         with open(args.save_dir + '/val.csv', 'a') as csvfile:
@@ -269,12 +261,12 @@ def main_worker(args):
             writer.writerow({
                 'epoch': epoch,
                 'loss': 0,
-                'mae': total_val_mae.item(), # DC指标
-                'rmse': total_val_rmse.item(), # DC指标
-                'delta_125_1': total_val_delta_1.item(), # DC指标
-                'rmse_log': total_val_rmse_log.item(), # MDE指标
-                'log10': total_val_log10.item(), # MDE指标
-                'silog': total_val_silog.item() # MDE指标
+                'mae': total_val_mae.item(),
+                'rmse': total_val_rmse.item(),
+                'delta_125_1': total_val_delta_1.item(),
+                'rmse_log': total_val_rmse_log.item(),
+                'log10': total_val_log10.item(),
+                'silog': total_val_silog.item()
             })
 
         state_dict = model.state_dict()
@@ -292,12 +284,12 @@ def train(train_loader, model, criterion, optimizer, scheduler, scaler, epoch, a
     data_time = AverageMeter('Data', ':6.3f')
     losses = AverageMeter('Loss', ':.4f')
 
-    # DC指标，使用gt计算
+
     mae = AverageMeter('MAE', ':.4f')
     rmse = AverageMeter('RMSE', ':.4f')
     delta_1 = AverageMeter('DELTA1.25', ':.4f')
 
-    # MDE指标，使用相对深度计算
+
     rmse_log = AverageMeter('RMSElog', ':.4f')
     log10 = AverageMeter('log10', ':.4f')
     silog = AverageMeter('SiLog', ':.4f')
@@ -328,7 +320,7 @@ def train(train_loader, model, criterion, optimizer, scheduler, scaler, epoch, a
                 for k, v in output.items()
             }
 
-            # if args.data_name == 'KITTIDC': #@@
+            # if args.data_name == 'KITTIDC':
             if output['rel'] is not None: sample['fit'] = output['rel'].clone()
 
             with torch.amp.autocast('cuda', enabled=False):
@@ -356,13 +348,13 @@ def train(train_loader, model, criterion, optimizer, scheduler, scaler, epoch, a
 
             if not args.amp: loss.backward()
 
-            # 混合精度加速，使用amp进行梯度缩放
+
             if args.amp: scaler.scale(loss).backward()
 
-            if (i + 1) % args.accum_steps == 0: # 梯度累积，每x小批次参数更新
-                if args.use_grad_clip: # 梯度裁剪
+            if (i + 1) % args.accum_steps == 0:
+                if args.use_grad_clip:
                     if args.amp:
-                        scaler.unscale_(optimizer)  # 在裁剪之前需要先取消缩放
+                        scaler.unscale_(optimizer)
                     torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=args.max_norm)
 
                 if args.amp:
@@ -390,12 +382,12 @@ def validate(val_loader, model, criterion, epoch, args):
     batch_time = AverageMeter('Time', ':6.3f')
     losses = AverageMeter('Loss', ':.4e')
 
-    # DC指标，使用gt计算
+
     mae = AverageMeter('MAE', ':.4f')
     rmse = AverageMeter('RMSE', ':.4f')
     delta_1 = AverageMeter('DELTA1.25', ':.4f')
 
-    # MDE指标，使用相对深度计算
+
     rmse_log = AverageMeter('RMSElog', ':.4f')
     log10 = AverageMeter('log10', ':.4f')
     silog = AverageMeter('SiLog', ':.4f')
@@ -415,7 +407,7 @@ def validate(val_loader, model, criterion, epoch, args):
                 for k, v in output.items()
             }
 
-            # if args.data_name == 'KITTIDC': #@@
+            # if args.data_name == 'KITTIDC':
             if output['rel'] is not None: sample['fit'] = output['rel'].clone()
 
             loss = criterion(output, sample)

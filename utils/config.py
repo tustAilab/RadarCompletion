@@ -1,7 +1,3 @@
-'''
-存储全局变量
-'''
-# 环境 Windows, WSL, Ubuntu, AutoDL, Git
 system = 'Git'
 
 if system == 'Windows':

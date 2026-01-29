@@ -10,7 +10,7 @@ import math
 
 from ..common import *
 
-# 模块父类
+
 class SubModule(nn.Module):
     def __init__(self):
         super(SubModule, self).__init__()
@@ -38,7 +38,7 @@ class SubModule(nn.Module):
 
         return f
 
-    # 权重初始化
+
     def weight_init(self):
         for m in self.modules():
             if isinstance(m, nn.Conv2d):
@@ -54,7 +54,7 @@ class SubModule(nn.Module):
                 m.weight.data.fill_(1)
                 m.bias.data.zero_()
 
-# 卷积门控循环单元
+
 class ConvGRU(SubModule):
     def __init__(self, input_dim, hidden_dim, kernel_size=3, bias=True, num_layers=3):
         super(ConvGRU, self).__init__()
@@ -104,7 +104,7 @@ def upsample(x):
 def downsample(x):
     return F.avg_pool2d(x, 2, 2)
 
-# 多级更新GRU模块
+
 class MultiLevelGRU(SubModule):
     def __init__(self, feature_dim, hidden_dim, num_layers=2, update_time=6):
         super(MultiLevelGRU, self).__init__()
@@ -125,9 +125,9 @@ class MultiLevelGRU(SubModule):
         b, _, h, w = input_tensor.shape
         return Variable(torch.zeros(b, hidden_dim, h, w)).to(input_tensor)
 
-    def forward(self, features, h8=None, h16=None, h32=None): # 1/(8,16,32)尺寸
-        h = [h8, h16, h32] # 隐藏状态
-        for i in range(len(h)): # 初始化
+    def forward(self, features, h8=None, h16=None, h32=None):
+        h = [h8, h16, h32]
+        for i in range(len(h)):
             if h[i] is not None:
                 raise NotImplementedError()
             else:

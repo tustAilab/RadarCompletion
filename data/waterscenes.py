@@ -161,7 +161,7 @@ class WaterScenes(BaseDataset):
 
         self.args = args
         self.mode = mode
-        self.num_sample_test = num_sample_test # 输入随机采样率
+        self.num_sample_test = num_sample_test
         assert self.num_sample_test in [30, 50, 70]
 
         self.use_raw_depth_as_input = self.args.use_raw_depth_as_input
@@ -187,7 +187,7 @@ class WaterScenes(BaseDataset):
         else:
             raise FileExistsError
 
-        # train输入5帧随机30~70雷达，gt是5帧分割雷达，test、val输入5帧随机30/50/70雷达
+
         self.sample_list_rgb = [os.path.join(data_root, i.strip()) for i in self.sample_list_rgb]
         self.sample_list_dep = [i.replace('/images/', '/radar_npz/VOCradar320_seg_5_frames_rand3070/').replace('.jpg', '.npz') for i in self.sample_list_rgb]
 
@@ -203,8 +203,8 @@ class WaterScenes(BaseDataset):
             self.sample_list_fit = [i.replace('/images/', '/depth/depth_anything_v2_l_fit/').replace('.jpg', '.png') for i in self.sample_list_rgb]
 
         if self.use_raw_depth_as_input:
-            # self.sample_list_dep = [i.replace('/images/', '/radar_npz/VOCradar320_5_frames/').replace('.jpg', '.npz') for i in self.sample_list_rgb] # 未分割的5帧点云，不额外采样
-            self.sample_list_dep = [i.replace('/images/', '/radar_npz/VOCradar320_seg_5_frames/').replace('.jpg', '.npz') for i in self.sample_list_rgb] # 使用深度和语义标签剔除5帧点云的无效点，不额外采样
+            # self.sample_list_dep = [i.replace('/images/', '/radar_npz/VOCradar320_5_frames/').replace('.jpg', '.npz') for i in self.sample_list_rgb]
+            self.sample_list_dep = [i.replace('/images/', '/radar_npz/VOCradar320_seg_5_frames/').replace('.jpg', '.npz') for i in self.sample_list_rgb]
         else:
             self.sample_list_dep = [i.replace('/images/', '/radar_npz/VOCradar320_seg_5_frames_rand'+str(int(self.num_sample_test))+'/').replace('.jpg', '.npz') for i in self.sample_list_rgb]
 
@@ -237,7 +237,7 @@ class WaterScenes(BaseDataset):
 
         orig_size = rgb.size
         if dep.shape == gt.shape == (320, 320):
-            dep = dep[70:250, :] # 裁剪，180*320
+            dep = dep[70:250, :]
             gt = gt[70:250, :]
 
         dep_np = np.array(dep).astype(np.float32)

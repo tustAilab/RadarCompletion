@@ -57,7 +57,7 @@ class CrossAttention(nn.Module):
         q = self.q(x).reshape(B, N, self.num_heads, C // self.num_heads).permute(0, 2, 1, 3)
         kv = self.kv(y).reshape(B, N, 2, self.num_heads, C // self.num_heads).permute(2, 0, 3, 1, 4)
 
-        q = F.normalize(q, dim=1) # 增加q、k的归一化
+        q = F.normalize(q, dim=1)
         k = F.normalize(k, dim=1)
 
         q, k, v = q * self.scale, kv[0], kv[1]
@@ -86,7 +86,7 @@ class CrossMemEffAttention(CrossAttention):
 
         k, v = unbind(kv, 2)
 
-        q = F.normalize(q, dim=1) # 增加q、k的归一化
+        q = F.normalize(q, dim=1)
         k = F.normalize(k, dim=1)
 
         x = memory_efficient_attention(q, k, v, attn_bias=attn_bias, scale=self.scale)

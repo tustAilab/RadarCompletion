@@ -51,7 +51,7 @@ class Attention(nn.Module):
         B, N, C = x.shape
         qkv = self.qkv(x).reshape(B, N, 3, self.num_heads, C // self.num_heads).permute(2, 0, 3, 1, 4)
 
-        q = F.normalize(q, dim=1) # 增加q、k的归一化
+        q = F.normalize(q, dim=1)
         k = F.normalize(k, dim=1)
 
         q, k, v = qkv[0] * self.scale, qkv[1], qkv[2]
@@ -77,7 +77,7 @@ class MemEffAttention(Attention):
 
         q, k, v = unbind(qkv, 2)
 
-        q = F.normalize(q, dim=1) # 增加q、k的归一化
+        q = F.normalize(q, dim=1)
         k = F.normalize(k, dim=1)
 
         x = memory_efficient_attention(q, k, v, attn_bias=attn_bias)

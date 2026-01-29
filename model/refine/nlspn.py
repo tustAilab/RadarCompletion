@@ -18,7 +18,7 @@ import torch.nn as nn
 # self.num_neighbors = self.args.prop_kernel*self.args.prop_kernel - 1
 # self.prop_layer = NLSPN(args, self.num_neighbors, 1, 3, self.args.prop_kernel)
 class NLSPN(nn.Module):
-    def __init__(self, args, ch_g, ch_f, k_g, k_f): # 邻域数量，组数，offset卷积核，传播核
+    def __init__(self, args, ch_g, ch_f, k_g, k_f):
         super(NLSPN, self).__init__()
 
         # Guidance : [B x ch_g x H x W]

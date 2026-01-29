@@ -1,20 +1,15 @@
 import os
 import random
-import bisect
 import numpy as np
 import cv2
-import matplotlib
-from matplotlib import pyplot as plt
 
-from .mono_dataset import pil_loader, MonoDataset
+from .mono_dataset import MonoDataset
 
-import torch
-import torch.utils.data as data
 from torchvision import transforms
 
 
 class NuScenesDataset(MonoDataset):
-    
+
     def __init__(self, *args, **kwargs):
 
         super(NuScenesDataset, self).__init__(*args, **kwargs)
@@ -51,7 +46,7 @@ class NuScenesDataset(MonoDataset):
             if self.seg_mask != 'none':
                 mask = self.get_mask(token, i, do_flip, crop_offset)[0]
                 inputs[('mask', i, -1)] = mask.convert('L')
-                                                        
+
 
             if self.use_radar:
                 inputs[('radar', i, 0)] = self.get_sensor_map(
@@ -65,13 +60,13 @@ class NuScenesDataset(MonoDataset):
 
         K = self.load_intrinsics(token)
         self.adjust_intrinsics(K, inputs, ratio, delta_u, delta_v, do_flip)
-        
+
         if do_color_aug:
             color_aug = transforms.ColorJitter.get_params(
                 self.brightness, self.contrast, self.saturation, self.hue)
         else:
             color_aug = (lambda x: x)
-        
+
 
         self.preprocess(inputs, color_aug)
 

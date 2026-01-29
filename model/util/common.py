@@ -26,7 +26,7 @@ def get_resnet34(pretrained=True):
 
     return net
 
-# 模块父类
+
 class SubModule(nn.Module):
     def __init__(self):
         super(SubModule, self).__init__()
@@ -60,7 +60,7 @@ class SubModule(nn.Module):
 
         return f
 
-    # 权重初始化 注意：不处理基础模型
+
     def weight_init(self, exception='fundamental'):
         for name, m in  self.named_modules():
             if exception in name:
@@ -79,7 +79,7 @@ class SubModule(nn.Module):
                 m.weight.data.fill_(1)
                 m.bias.data.zero_()
 
-# 基本卷积块，输入通道，输出通道，转置卷积，是否3d卷积，批归一化，LeakyReLU，其它参数
+
 class BasicConv(nn.Module):
     def __init__(self, in_channels, out_channels, deconv=False, is_3d=False, bn=True, relu=True, **kwargs):
         super(BasicConv, self).__init__()
@@ -87,62 +87,62 @@ class BasicConv(nn.Module):
         self.relu = relu
         self.use_bn = bn
         if is_3d: # 3d
-            if deconv: # 转置卷积
-                self.conv = nn.ConvTranspose3d(in_channels, out_channels, bias=False, **kwargs) # 3d转置卷积
-            else: # 3d卷积
-                self.conv = nn.Conv3d(in_channels, out_channels, bias=False, **kwargs) # 3d卷积
-            self.bn = nn.BatchNorm3d(out_channels) # 3d批归一化
+            if deconv:
+                self.conv = nn.ConvTranspose3d(in_channels, out_channels, bias=False, **kwargs)
+            else:
+                self.conv = nn.Conv3d(in_channels, out_channels, bias=False, **kwargs)
+            self.bn = nn.BatchNorm3d(out_channels)
         else: # 2d
-            if deconv: # 转置卷积
-                self.conv = nn.ConvTranspose2d(in_channels, out_channels, bias=False, **kwargs) # 2d转置卷积
-            else: # 2d卷积
-                self.conv = nn.Conv2d(in_channels, out_channels, bias=False, **kwargs) # 2d卷积
-            self.bn = nn.BatchNorm2d(out_channels) # 2d批归一化
+            if deconv:
+                self.conv = nn.ConvTranspose2d(in_channels, out_channels, bias=False, **kwargs)
+            else:
+                self.conv = nn.Conv2d(in_channels, out_channels, bias=False, **kwargs)
+            self.bn = nn.BatchNorm2d(out_channels)
 
     def forward(self, x):
-        x = self.conv(x) # 2d或3d或转置卷积
+        x = self.conv(x)
         if self.use_bn:
-            x = self.bn(x) # 2d或3d批归一化
+            x = self.bn(x)
         if self.relu:
             x = nn.LeakyReLU()(x) #, inplace=True) # LeakyReLU
         return x
 
-# 拼接块，输入通道，输出通道，转置卷积，是否3d卷积，拼接或残差连接，保持拼接，批归一化，LeakyReLU，保持视差尺寸
+
 class Conv2x(nn.Module):
     def __init__(self, in_channels, out_channels, deconv=False, is_3d=False, concat=True, keep_concat=True, bn=True, relu=True, keep_dispc=False):
         super(Conv2x, self).__init__()
         self.concat = concat
         self.is_3d = is_3d
-        if deconv and is_3d: # 3d转置卷积
-            kernel = (4, 4, 4) # 卷积核
-        elif deconv: # 2d转置卷积
-            kernel = 4 # 卷积核
-        else: # 2d或3d卷积
-            kernel = 3 # 卷积核
+        if deconv and is_3d:
+            kernel = (4, 4, 4)
+        elif deconv:
+            kernel = 4
+        else:
+            kernel = 3
 
-        if deconv and is_3d and keep_dispc: # 3d转置卷积，保持视差尺寸，(B,C,D,H,W)
-            kernel = (1, 4, 4) # 卷积核
-            stride = (1, 2, 2) # 步长
+        if deconv and is_3d and keep_dispc:
+            kernel = (1, 4, 4)
+            stride = (1, 2, 2)
             padding = (0, 1, 1)
-            self.conv1 = BasicConv(in_channels, out_channels, deconv, is_3d, bn=True, relu=True, kernel_size=kernel, stride=stride, padding=padding) # 基本卷积块，3d转置卷积，尺寸*2(除视差维度)
-        else: # 默认，调用：2d转置卷积，(B,C,H,W)
-            self.conv1 = BasicConv(in_channels, out_channels, deconv, is_3d, bn=True, relu=True, kernel_size=kernel, stride=2, padding=1) # 基本卷积块，尺寸*2，调用：2d转置卷积
+            self.conv1 = BasicConv(in_channels, out_channels, deconv, is_3d, bn=True, relu=True, kernel_size=kernel, stride=stride, padding=padding)
+        else:
+            self.conv1 = BasicConv(in_channels, out_channels, deconv, is_3d, bn=True, relu=True, kernel_size=kernel, stride=2, padding=1)
 
-        if self.concat: # 拼接，默认，调用：2d卷积，尺寸不变
-            mul = 2 if keep_concat else 1 # 若保持拼接，输出通道*2，否则*1
-            self.conv2 = BasicConv(out_channels*2, out_channels*mul, False, is_3d, bn, relu, kernel_size=3, stride=1, padding=1) # 基本卷积块，调用：2d卷积，尺寸不变
-        else: # 残差连接
-            self.conv2 = BasicConv(out_channels, out_channels, False, is_3d, bn, relu, kernel_size=3, stride=1, padding=1) # 基本卷积块，尺寸不变
+        if self.concat:
+            mul = 2 if keep_concat else 1
+            self.conv2 = BasicConv(out_channels*2, out_channels*mul, False, is_3d, bn, relu, kernel_size=3, stride=1, padding=1)
+        else:
+            self.conv2 = BasicConv(out_channels, out_channels, False, is_3d, bn, relu, kernel_size=3, stride=1, padding=1)
 
     def forward(self, x, rem):
-        x = self.conv1(x) # 2d转置卷积，尺寸*2
-        if x.shape != rem.shape: # 两个张量尺寸不一致
-            x = F.interpolate(x, size=(rem.shape[-2], rem.shape[-1]), mode='nearest') # 最近邻插值x到rem的形状
-        if self.concat: # 拼接，默认
-            x = torch.cat((x, rem), 1) # 在通道维度连接x和rem
-        else: # 残差连接
+        x = self.conv1(x)
+        if x.shape != rem.shape:
+            x = F.interpolate(x, size=(rem.shape[-2], rem.shape[-1]), mode='nearest')
+        if self.concat:
+            x = torch.cat((x, rem), 1)
+        else:
             x = x + rem
-        x = self.conv2(x) # 默认拼接，调用：2d卷积，尺寸不变
+        x = self.conv2(x)
         return x
 
 def spconv_bn_relu(ch_in, ch_out, kernel, stride=1, padding=0, bn=True, relu=True):
@@ -251,32 +251,32 @@ def convt3d_bn_relu(ch_in, ch_out, kernel, stride=1, padding=0, output_padding=0
 
     return layers
 
-# top-k深度回归，在深度维度取两个分布最大值做回归
-def regression_topk(dist, dep_samples, k): # 输入深度分布[b,d/4,h/4,w/4]，深度序列体积[b,d/4,h/4,w/4]，k=2
-    _, ind = dist.sort(1, True) # 在深度维度对深度分布降序排序，输出索引张量，[b,d/4,h/4,w/4]
-    pool_ind = ind[:, :k] # 获得前两个分布值的索引，[b,2,h/4,w/4]
-    dist = torch.gather(dist, 1, pool_ind) # 在深度维度按照索引查找深度分布，[b,2,h/4,w/4]
-    prob = F.softmax(dist, 1) # 概率体积，在深度维度对前两个分布值做softmax，[b,2,h/4,w/4]
-    dep_samples = torch.gather(dep_samples, 1, pool_ind) # 对应深度级别，在深度维度按照指定索引查找深度序列，[b,2,h/4,w/4]
-    pred = torch.sum(dep_samples * prob, dim=1, keepdim=True) # 回归深度，深度级别*概率体积，在深度维度累和，[b,1,h/4,w/4]
+
+def regression_topk(dist, dep_samples, k):
+    _, ind = dist.sort(1, True)
+    pool_ind = ind[:, :k]
+    dist = torch.gather(dist, 1, pool_ind)
+    prob = F.softmax(dist, 1)
+    dep_samples = torch.gather(dep_samples, 1, pool_ind)
+    pred = torch.sum(dep_samples * prob, dim=1, keepdim=True)
     return pred # [b,1,h/4,w/4]
 
-# 分层归一化
+
 def hierarchical_normal(dep, scale_num=128, max_dep=20, beta=1):
     assert len(dep.shape) == 4
     dep = torch.clamp(dep, min=0, max=max_dep)
 
     hierarch = []
     for i in range(scale_num):
-        alpha = max_dep / scale_num * i # 分布均值
+        alpha = max_dep / scale_num * i
         dep_ = torch.exp(-1 * torch.pow(dep - alpha, 2) / beta) # [b,c,h,w]
         hierarch.append(dep_)
     hierarch = torch.stack(hierarch, dim=2) # [b,c,s,h,w]
 
     return hierarch
 
-# argmax逆变换，从离散到连续，使用高斯分布模拟连续分布
-def inverse_argmax(inds, d_channels, sigma=1.0): # [b,1,h,w]->[b,d,h,w]高斯概率体积
+
+def inverse_argmax(inds, d_channels, sigma=1.0):
     b, _, h, w = inds.shape
     coords = torch.arange(d_channels, device=inds.device).view(1, d_channels, 1, 1)
     expanded_inds = inds # [b, 1, h, w]
@@ -285,7 +285,7 @@ def inverse_argmax(inds, d_channels, sigma=1.0): # [b,1,h,w]->[b,d,h,w]高斯概
     prob = prob / prob.sum(dim=1, keepdim=True)
     return prob
 
-# 上下文上采样
+
 def context_upsample(depth_low, up_weights, align_corners=True):
     assert len(depth_low.shape) == 4
     b, c, h, w = depth_low.shape
