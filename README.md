@@ -66,11 +66,11 @@ python test.py
 └───depth/(relative depth + affine fitting)
 └───radar/(point cloud .csv file)
 └───radar_npz/(5 frames mapped onto the image plane)
-    └───VOCradar320_seg_5_frames_rand/(raw 5 frames point cloud)
-    └───VOCradar320_seg_5_frames_rand30/(random sampling 30%)
-    └───VOCradar320_seg_5_frames_rand70/(random sampling 50%)
-    └───VOCradar320_seg_5_frames_rand50/(random sampling 70%)
-    └───VOCradar320_seg_5_frames_rand3070/(random sampling 30-70%)
+│   └───VOCradar320_seg_5_frames_rand/(raw 5 frames point cloud)
+│   └───VOCradar320_seg_5_frames_rand30/(random sampling 30%)
+│   └───VOCradar320_seg_5_frames_rand70/(random sampling 50%)
+│   └───VOCradar320_seg_5_frames_rand50/(random sampling 70%)
+│   └───VOCradar320_seg_5_frames_rand3070/(random sampling 30-70%)
 └───semantic/
 ```
 </details>
