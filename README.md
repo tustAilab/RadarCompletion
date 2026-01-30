@@ -46,7 +46,6 @@ pip install tqdm
 cd ./model/Deformable-Convolution-V2
 python setup.py build install
 python test.py
-
 ```
 
 # Dataset
@@ -77,13 +76,22 @@ python test.py
 </details>
 
 #  Training
+
+```
 nohup python main.py --data_name WaterScenes --gpus 0 --batch_size 8 --accum_steps 1 --workers 8 --model_name RadarComp --save radar_comp_ab00 --patch_height 180 --patch_width 320 --init_scailing --preserve_input --loss DeepLSG --epochs 25 --lr 0.001 --wd 1e-4 --decay 10,15,20,25 --gamma 1.0,0.5,0.05,0.001 --efficient_tuning freeze > ./nohup.log 2>&1 &
+```
 
 #  Testing
+
+```
 nohup python test_multiDataLoader.py --data_name WaterScenes --gpus 0 --model_name RadarComp --patch_height 180 --patch_width 320 --init_scailing --preserve_input --efficient_tuning freeze --pretrain ./pretrain/model_best.pth.tar > ./test.log 2>&1 &
+```
 
 #  Save Depth Map
+
+```
 python test_multiDataLoader.py --data_name WaterScenes --gpus 0 --model_name RadarComp --patch_height 180 --patch_width 320 --prop_kernel 3 --prop_time 1 --conf_prop --init_scailing --preserve_input --efficient_tuning freeze -v --use_raw_depth_as_input --pretrain ./pretrain/model_best.pth.tar
+```
 
 # Acknowledgements
 
